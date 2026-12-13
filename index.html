@@ -1,0 +1,535 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNIDEL Class Timetable Management System</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+.header{background:#12345a;color:white;text-align:center;padding:28px 15px}
+.header h1{margin:0;font-size:25px}
+.header h2{font-size:19px;margin:10px 0}
+.header p{font-size:14px}
+.container{max-width:1250px;margin:25px auto;padding:12px}
+.card{background:white;padding:20px;border-radius:10px;margin-bottom:20px;box-shadow:0 2px 9px #00000012}
+.card h2{color:#12345a;margin-top:0}
+.filters,.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+input,select,button{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px}
+button{background:#155eaa;color:white;border:0;cursor:pointer;font-weight:bold}
+button:hover{background:#0c447e}
+.edit{background:#e9a008;color:#111}
+.delete{background:#dc2626;color:white}
+.clear{background:#64748b;margin-top:8px}
+.form-grid{margin-bottom:12px}
+label{font-size:13px;font-weight:bold}
+label input{margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:800px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #ddd;font-size:13px}
+th{background:#12345a;color:white}
+tr:hover{background:#f8fafc}
+.actions{display:flex;gap:6px}
+.actions button{width:auto;padding:8px}
+.notice{background:#fff7db;border-left:4px solid #e9a008;padding:13px;margin-bottom:12px;border-radius:5px;font-size:13px;line-height:1.7}
+.message{display:none;padding:12px;margin-bottom:12px;border-radius:6px}
+.success{display:block;background:#dcfce7;color:#166534}
+.error{display:block;background:#fee2e2;color:#991b1b}
+.empty{text-align:center;padding:25px;color:#64748b}
+.day-heading{background:#e2e8f0;padding:12px;margin-top:14px;font-weight:bold;border-radius:5px}
+.developer{background:#12345a;color:white;text-align:center;padding:30px 15px;border-radius:10px}
+.developer h2{color:white}
+.developer p{line-height:1.8}
+.footer{text-align:center;padding:20px;color:#64748b;font-size:13px}
+@media(max-width:600px){
+.header h1{font-size:20px}
+.card{padding:13px}
+.container{padding:8px}
+}
+</style>
+</head>
+
+<body>
+
+<header class="header">
+<h1>UNIDEL – FACULTY OF COMPUTING</h1>
+<h2>CLASS TIMETABLE MANAGEMENT SYSTEM</h2>
+<p>2026/2027 First Semester Lecture Timetable</p>
+<p>University of Delta (UNIDEL), Agbor</p>
+</header>
+
+<main class="container">
+
+<section class="card">
+<h2>Filter Timetable</h2>
+<div class="filters">
+<select id="filterDepartment">
+<option value="">All Departments</option>
+<option>Computer Science</option>
+<option>Software Engineering</option>
+<option>ICT</option>
+<option>Cyber Security</option>
+<option>Not specified</option>
+</select>
+
+<select id="filterLevel">
+<option value="">All Levels</option>
+<option value="100">100 Level</option>
+<option value="200">200 Level</option>
+<option value="300">300 Level</option>
+<option value="400">400 Level</option>
+<option value="500">500 Level</option>
+<option value="Not specified">Not specified</option>
+</select>
+
+<button onclick="displayTimetable()">Apply Filter</button>
+<button onclick="resetFilters()">Reset Filters</button>
+</div>
+</section>
+
+<section class="card">
+<h2 id="formTitle">Add Timetable Entry</h2>
+<div id="message" class="message"></div>
+
+<form id="timetableForm">
+<input type="hidden" id="editId">
+
+<div class="form-grid">
+
+<input id="courseCode" placeholder="Course Code (e.g. DSWE 305)" required>
+
+<input id="courseTitle" placeholder="Course Title" required>
+
+<select id="department" required>
+<option value="">Select Department</option>
+<option>Computer Science</option>
+<option>Software Engineering</option>
+<option>ICT</option>
+<option>Cyber Security</option>
+<option>Not specified</option>
+</select>
+
+<select id="level" required>
+<option value="">Select Level</option>
+<option value="100">100</option>
+<option value="200">200</option>
+<option value="300">300</option>
+<option value="400">400</option>
+<option value="500">500</option>
+<option value="Not specified">Not specified</option>
+</select>
+
+<select id="day" required>
+<option value="">Select Day</option>
+<option>Monday</option>
+<option>Tuesday</option>
+<option>Wednesday</option>
+<option>Thursday</option>
+<option>Friday</option>
+</select>
+
+<input id="venue" placeholder="Lecture Venue" required>
+
+<label>Start Time
+<input id="startTime" type="time" required>
+</label>
+
+<label>End Time
+<input id="endTime" type="time" required>
+</label>
+
+</div>
+
+<button type="submit" id="saveButton">Add Timetable Entry</button>
+<button type="button" class="clear" onclick="clearForm()">Clear Form</button>
+</form>
+</section>
+
+<section class="card">
+<h2>My Weekly Lecture Timetable</h2>
+
+<div class="notice">
+<strong>Important Timetable Notes:</strong><br>
+Wednesday 12:00 PM – 6:00 PM: Sports (reserved).<br>
+GST 302 is a common slot. Wednesday 8:00–9:00 AM is noted as a slot used by other faculties.<br>
+Friday: No lectures.
+</div>
+
+<div id="schedule"></div>
+</section>
+
+<section class="card">
+<h2>All Timetable Entries</h2>
+<div class="scroll">
+<table>
+<thead>
+<tr>
+<th>Course Code</th>
+<th>Course Title</th>
+<th>Department</th>
+<th>Level</th>
+<th>Venue</th>
+<th>Day</th>
+<th>Time</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="timetableBody"></tbody>
+</table>
+</div>
+</section>
+
+<section class="developer">
+<h2>PROJECT DEVELOPER</h2>
+<p>Designed and Developed By</p>
+<h2>OMOKARO MARVELOUS</h2>
+<p>
+Matric Number: <strong>CMP2412641</strong><br>
+Department of Software Engineering<br>
+Faculty of Computing<br>
+University of Delta (UNIDEL), Agbor
+</p>
+<p>Project: Class Timetable Management System</p>
+<p>Academic Session: 2026/2027</p>
+</section>
+
+</main>
+
+<footer class="footer">
+UNIDEL | Faculty of Computing | Agbor | 2026/2027
+</footer>
+
+<script>
+
+// INITIAL TIMETABLE DATA
+
+const initialData = [
+
+{id:"1",courseCode:"DSWE 301",courseTitle:"Course title not provided",department:"Software Engineering",level:"300",day:"Monday",venue:"Comp. LH5",startTime:"08:00",endTime:"10:00"},
+
+{id:"2",courseCode:"COS 308",courseTitle:"Course title not provided",department:"Not specified",level:"Not specified",day:"Monday",venue:"Annex LH4",startTime:"10:00",endTime:"12:00"},
+
+{id:"3",courseCode:"SWE 301",courseTitle:"Course title not provided",department:"Software Engineering",level:"300",day:"Monday",venue:"Annex LH4",startTime:"12:00",endTime:"14:00"},
+
+{id:"4",courseCode:"ENT 306 Theory",courseTitle:"Theory",department:"Not specified",level:"Not specified",day:"Tuesday",venue:"Agric LH2 GH",startTime:"10:00",endTime:"12:00"},
+
+{id:"5",courseCode:"DSWE 302",courseTitle:"Course title not provided",department:"Software Engineering",level:"300",day:"Tuesday",venue:"Annex LH1",startTime:"14:00",endTime:"16:00"},
+
+{id:"6",courseCode:"COS 301",courseTitle:"Course title not provided",department:"Not specified",level:"Not specified",day:"Tuesday",venue:"Annex LH4",startTime:"16:00",endTime:"18:00"},
+
+{id:"7",courseCode:"GST 302",courseTitle:"Common slot",department:"Not specified",level:"Not specified",day:"Wednesday",venue:"Common slot",startTime:"08:00",endTime:"10:00"},
+
+{id:"8",courseCode:"ENT 306 Practicals",courseTitle:"Practicals",department:"Not specified",level:"Not specified",day:"Wednesday",venue:"CED",startTime:"10:00",endTime:"12:00"},
+
+{id:"9",courseCode:"DSWE 303",courseTitle:"Course title not provided",department:"Software Engineering",level:"300",day:"Thursday",venue:"Agric LH3 GH",startTime:"10:00",endTime:"12:00"},
+
+{id:"10",courseCode:"DCOS 403 / DSWE 304",courseTitle:"Combined course listing",department:"Not specified",level:"Not specified",day:"Thursday",venue:"Venue not stated",startTime:"12:00",endTime:"14:00"},
+
+{id:"11",courseCode:"COS 309",courseTitle:"Course title not provided",department:"Not specified",level:"Not specified",day:"Thursday",venue:"1000 Capacity",startTime:"14:00",endTime:"16:00"}
+
+];
+
+// LOAD AND SAVE DATA
+
+const STORAGE_KEY = "unidelComputingTimetableV2";
+
+let timetable;
+
+try {
+const saved = localStorage.getItem(STORAGE_KEY);
+timetable = saved ? JSON.parse(saved) : initialData;
+if (!Array.isArray(timetable)) timetable = initialData;
+} catch(error) {
+timetable = initialData;
+}
+
+localStorage.setItem(STORAGE_KEY,JSON.stringify(timetable));
+
+const days = ["Monday","Tuesday","Wednesday","Thursday","Friday"];
+
+const $ = id => document.getElementById(id);
+
+function saveData() {
+localStorage.setItem(STORAGE_KEY,JSON.stringify(timetable));
+}
+
+function escapeHTML(value) {
+return String(value).replace(/[&<>"']/g,c=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[c]));
+}
+
+function showMessage(text,type) {
+$("message").textContent = text;
+$("message").className = "message " + type;
+}
+
+// CHECK VENUE SCHEDULING CONFLICTS
+
+function hasConflict(entry) {
+
+return timetable.some(item =>
+
+item.id !== entry.id &&
+
+item.day === entry.day &&
+
+item.venue.trim().toLowerCase() === entry.venue.trim().toLowerCase() &&
+
+entry.venue.toLowerCase() !== "venue not stated" &&
+
+entry.venue.toLowerCase() !== "common slot" &&
+
+entry.startTime < item.endTime &&
+
+entry.endTime > item.startTime
+
+);
+
+}
+
+// DISPLAY TIMETABLE
+
+function displayTimetable() {
+
+const department = $("filterDepartment").value;
+const level = $("filterLevel").value;
+
+const filtered = timetable
+.filter(item =>
+(!department || item.department === department) &&
+(!level || item.level === level)
+)
+.sort((a,b) =>
+days.indexOf(a.day)-days.indexOf(b.day) ||
+a.startTime.localeCompare(b.startTime)
+);
+
+if(filtered.length === 0) {
+
+$("timetableBody").innerHTML =
+'<tr><td colspan="8" class="empty">No timetable entries found.</td></tr>';
+
+} else {
+
+$("timetableBody").innerHTML = filtered.map(item => `
+
+<tr>
+<td><strong>${escapeHTML(item.courseCode)}</strong></td>
+<td>${escapeHTML(item.courseTitle)}</td>
+<td>${escapeHTML(item.department)}</td>
+<td>${escapeHTML(item.level)}</td>
+<td>${escapeHTML(item.venue)}</td>
+<td>${escapeHTML(item.day)}</td>
+<td>${escapeHTML(item.startTime)} - ${escapeHTML(item.endTime)}</td>
+<td>
+<div class="actions">
+<button class="edit" onclick="editEntry('${item.id}')">Edit</button>
+<button class="delete" onclick="deleteEntry('${item.id}')">Delete</button>
+</div>
+</td>
+</tr>
+
+`).join("");
+
+}
+
+// WEEKLY VIEW
+
+let schedule = "";
+
+days.forEach(day => {
+
+const entries = filtered.filter(item => item.day === day);
+
+schedule += `<div class="day-heading">${day}</div>`;
+
+if(day === "Wednesday") {
+schedule += '<div class="notice">12:00 PM – 6:00 PM: Sports (reserved)</div>';
+}
+
+if(day === "Friday") {
+schedule += '<div class="notice">No lectures scheduled.</div>';
+}
+
+if(entries.length) {
+
+schedule += `
+<div class="scroll">
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Course</th>
+<th>Venue</th>
+<th>Department</th>
+</tr>
+</thead>
+<tbody>
+`;
+
+entries.forEach(item => {
+
+schedule += `
+<tr>
+<td>${escapeHTML(item.startTime)} - ${escapeHTML(item.endTime)}</td>
+<td><strong>${escapeHTML(item.courseCode)}</strong><br>${escapeHTML(item.courseTitle)}</td>
+<td>${escapeHTML(item.venue)}</td>
+<td>${escapeHTML(item.department)}</td>
+</tr>
+`;
+
+});
+
+schedule += "</tbody></table></div>";
+
+} else if(day !== "Friday") {
+
+schedule += '<p class="empty">No classes scheduled for this day.</p>';
+
+}
+
+});
+
+$("schedule").innerHTML = schedule;
+
+}
+
+// ADD OR UPDATE ENTRY
+
+$("timetableForm").addEventListener("submit",function(event) {
+
+event.preventDefault();
+
+const id = $("editId").value || (
+Date.now().toString() + Math.random().toString(16).slice(2)
+);
+
+const entry = {
+
+id:id,
+courseCode:$("courseCode").value.trim(),
+courseTitle:$("courseTitle").value.trim(),
+department:$("department").value,
+level:$("level").value,
+day:$("day").value,
+venue:$("venue").value.trim(),
+startTime:$("startTime").value,
+endTime:$("endTime").value
+
+};
+
+if(entry.startTime >= entry.endTime) {
+
+showMessage("End time must be later than start time.","error");
+return;
+
+}
+
+if(hasConflict(entry)) {
+
+showMessage("Venue conflict! Another class is already scheduled in this venue during this time.","error");
+return;
+
+}
+
+const index = timetable.findIndex(item => item.id === id);
+
+if(index >= 0) {
+
+timetable[index] = entry;
+showMessage("Timetable entry updated successfully.","success");
+
+} else {
+
+timetable.push(entry);
+showMessage("New timetable entry added successfully.","success");
+
+}
+
+saveData();
+clearForm();
+displayTimetable();
+
+});
+
+// EDIT ENTRY
+
+function editEntry(id) {
+
+const item = timetable.find(entry => entry.id === id);
+
+if(!item) return;
+
+$("editId").value = item.id;
+$("courseCode").value = item.courseCode;
+$("courseTitle").value = item.courseTitle;
+$("department").value = item.department;
+$("level").value = item.level;
+$("day").value = item.day;
+$("venue").value = item.venue;
+$("startTime").value = item.startTime;
+$("endTime").value = item.endTime;
+
+$("formTitle").textContent = "Edit Timetable Entry";
+$("saveButton").textContent = "Update Timetable Entry";
+
+window.scrollTo({top:0,behavior:"smooth"});
+
+}
+
+// DELETE ENTRY
+
+function deleteEntry(id) {
+
+if(confirm("Are you sure you want to delete this timetable entry?")) {
+
+timetable = timetable.filter(item => item.id !== id);
+
+saveData();
+displayTimetable();
+
+showMessage("Timetable entry deleted successfully.","success");
+
+}
+
+}
+
+// CLEAR FORM
+
+function clearForm() {
+
+$("timetableForm").reset();
+
+$("editId").value = "";
+
+$("formTitle").textContent = "Add Timetable Entry";
+
+$("saveButton").textContent = "Add Timetable Entry";
+
+}
+
+// RESET FILTERS
+
+function resetFilters() {
+
+$("filterDepartment").value = "";
+$("filterLevel").value = "";
+
+displayTimetable();
+
+}
+
+// INITIALIZE APPLICATION
+
+displayTimetable();
+
+</script>
+
+</body>
+</html>
